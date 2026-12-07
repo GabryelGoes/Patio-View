@@ -34,7 +34,7 @@ function formatTvClock(d: Date): string {
 
 function panelClass(phase: TvChimeBannerPhase, kind: TvChimeKind): string {
   if (phase === 'pre') {
-    return 'border-slate-300/90 bg-white/95 text-slate-900';
+    return 'border-slate-200 bg-white text-slate-900';
   }
   if (kind === 'lunch') {
     return 'border-amber-400/80 bg-gradient-to-r from-amber-50 to-white text-amber-950';
@@ -171,7 +171,7 @@ export function TvChimeBannerCard({
   const boxPad = isPreview ? 'px-3 py-2.5' : 'px-4 py-3';
   const shadow = isPreview
     ? 'shadow-[0_16px_40px_-8px_rgba(0,0,0,0.65)]'
-    : 'shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)]';
+    : 'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_6px_16px_rgba(0,0,0,0.10),0_16px_36px_rgba(0,0,0,0.12)]';
 
   const previewPanel = isPreview ? panelDisplayClass(phase, kind) : panelClass(phase, kind);
 
