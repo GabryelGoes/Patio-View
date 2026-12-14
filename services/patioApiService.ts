@@ -52,12 +52,27 @@ interface ServiceOrderRow {
   assigned_technician?: string | null;
   assigned_technician_name?: string | null;
   garantia_tag?: boolean;
+  /**
+   * Saída Temporária: OS aberta, mas o veículo está fora do pátio.
+   * A API envia o booleano da coluna `temporarily_absent`.
+   */
+  temporarily_absent?: boolean | null;
   order_type?: 'vehicle' | 'module';
   created_at?: string;
   updated_at?: string;
   /** Nome do cliente (enriquecido pelo backend na listagem). */
   customer_name?: string | null;
   customers?: { id: string; name?: string; phone?: string } | null;
+}
+
+/**
+ * A TV do pátio mostra só quem está no pátio.
+ * Cancelados e veículos em Saída Temporária (ausentes) ficam de fora,
+ * no mesmo critério do quadro principal do sistema.
+ */
+function isPresentOnPatio(row: ServiceOrderRow): boolean {
+  if (row.status === 'CANCELLED') return false;
+  return row.temporarily_absent !== true;
 }
 
 function formatDeliveryDate(value: string | null | undefined): string {
@@ -170,7 +185,7 @@ export async function fetchWorkshopData(): Promise<WorkshopData> {
 
     const rows: ServiceOrderRow[] = await res.json();
     const vehicles: Vehicle[] = rows
-      .filter((row) => row.status !== 'CANCELLED')
+      .filter(isPresentOnPatio)
       .map((row) => {
         const customerName = firstNameOnly(row.customer_name ?? row.customers?.name);
         const model = row.order_type === 'module'
