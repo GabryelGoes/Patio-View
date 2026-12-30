@@ -70,6 +70,12 @@ export interface TvSlide {
   mediaFullscreen?: boolean;
   /** Encaixe da mídia na TV: cover (preencher), contain (inteira) ou fill (esticar). */
   mediaObjectFit?: 'cover' | 'contain' | 'fill';
+  /** Alinhamento do título e do texto. */
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
+  /** Tamanho pedido do título em px; a tela reduz se não couber. */
+  titleFontSize?: number;
+  /** Tamanho pedido do texto em px; a tela reduz se não couber. */
+  bodyFontSize?: number;
 }
 
 export interface TvWeeklyGoal {
