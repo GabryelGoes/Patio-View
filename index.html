@@ -3,6 +3,7 @@
 <html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
+    <meta name="darkreader-lock" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rei do ABS - Painel de TV</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -24,6 +25,8 @@
       .animate-drive {
         animation: drive 1.5s ease-in-out infinite;
       }
+      /* Imagens dos slides: sem escurecimento automático nem efeitos de cor. */
+      img[data-tv-slide-image] { filter: none; opacity: 1; mix-blend-mode: normal; forced-color-adjust: none; }
       * { scrollbar-width: none; -ms-overflow-style: none; }
       *::-webkit-scrollbar { display: none; }
     </style>

@@ -1,79 +1,117 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import type { TvTextAlign } from '../utils/tvSlideText.ts';
 
-export function TvFitText({
-  as,
-  text,
-  size,
-  min,
+const MIN_SCALE = 0.1;
+
+/** Reduz título e texto na mesma proporção até o bloco caber na área. */
+function fitTextBlock(box: HTMLElement, title: HTMLElement, body: HTMLElement | null, titleSize: number, bodySize: number) {
+  const apply = (scale: number) => {
+    title.style.fontSize = `${Math.max(8, Math.floor(titleSize * scale * 10) / 10)}px`;
+    if (body) body.style.fontSize = `${Math.max(8, Math.floor(bodySize * scale * 10) / 10)}px`;
+  };
+  const fits = () => {
+    const style = window.getComputedStyle(box);
+    const available = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const gap = body ? parseFloat(style.rowGap) || 0 : 0;
+    const used = title.offsetHeight + (body ? body.offsetHeight : 0) + gap;
+    return used <= available && title.scrollWidth <= title.clientWidth + 1 && (!body || body.scrollWidth <= body.clientWidth + 1);
+  };
+  apply(1);
+  if (fits()) return;
+  let low = MIN_SCALE;
+  let high = 1;
+  for (let i = 0; i < 10; i++) {
+    const mid = (low + high) / 2;
+    apply(mid);
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  apply(low);
+}
+
+export function TvFitTextBlock({
+  title,
+  body,
+  titleSize,
+  bodySize,
   align,
+  titleClassName,
+  bodyClassName,
   className,
 }: {
-  as: 'h2' | 'p';
-  text: string;
-  size: number;
-  min: number;
+  title: string;
+  body: string;
+  titleSize: number;
+  bodySize: number;
   align: TvTextAlign;
+  titleClassName?: string;
+  bodyClassName?: string;
   className?: string;
 }) {
-  const ref = useRef<HTMLHeadingElement | HTMLParagraphElement | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLParagraphElement>(null);
 
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const box = el.closest('main') ?? el.parentElement;
+    const box = boxRef.current;
+    const titleEl = titleRef.current;
+    if (!box || !titleEl) return;
+    let active = true;
     const fit = () => {
-      let px = size;
-      el.style.fontSize = `${px}px`;
-      el.style.lineHeight = '1.15';
-      const limit = box ?? el;
-      const overflows = () => {
-        if (limit.scrollHeight > limit.clientHeight + 1 || limit.scrollWidth > limit.clientWidth + 1) return true;
-        if (el.scrollWidth > el.clientWidth + 2) return true;
-        if (el.scrollHeight > el.clientHeight + 2) return true;
-        const bounds = limit.getBoundingClientRect();
-        const rect = el.getBoundingClientRect();
-        if (rect.bottom > bounds.bottom + 1 || rect.right > bounds.right + 1) return true;
-        const sibling = el.previousElementSibling ?? el.nextElementSibling;
-        if (sibling && (sibling.tagName === 'H2' || sibling.tagName === 'P')) {
-          const other = sibling.getBoundingClientRect();
-          if (el.tagName === 'P' && other.bottom > rect.top + 1) return true;
-          if (el.tagName === 'H2' && rect.bottom > other.top + 1) return true;
-        }
-        return false;
-      };
-      let guard = 0;
-      while (guard < 120 && px > min && overflows()) {
-        px -= 1;
-        el.style.fontSize = `${px}px`;
-        guard += 1;
-      }
+      if (active) fitTextBlock(box, titleEl, bodyRef.current, titleSize, bodySize);
     };
     fit();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (box) observer?.observe(box);
+    observer?.observe(box);
     window.addEventListener('resize', fit);
+    void document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener?.('loadingdone', fit);
     return () => {
+      active = false;
       observer?.disconnect();
       window.removeEventListener('resize', fit);
+      document.fonts?.removeEventListener?.('loadingdone', fit);
     };
-  }, [text, size, min, align]);
+  }, [title, body, titleSize, bodySize, align]);
 
-  const Tag = as;
+  const textStyle: React.CSSProperties = {
+    textAlign: align,
+    width: '100%',
+    maxWidth: '100%',
+    flex: '0 0 auto',
+    margin: 0,
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word',
+    whiteSpace: 'pre-wrap',
+  };
+
   return (
-    <Tag
-      ref={ref as never}
+    <div
+      ref={boxRef}
+      data-tv-text-layout="native"
       className={className}
       style={{
-        textAlign: align,
+        flex: '1 1 0%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        justifyContent: 'center',
+        minHeight: 0,
         width: '100%',
-        maxWidth: '100%',
-        overflowWrap: 'anywhere',
-        wordBreak: 'break-word',
-        whiteSpace: 'pre-wrap',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        padding: '2vh 4vw',
+        gap: '24px',
       }}
     >
-      {text}
-    </Tag>
+      <h2 ref={titleRef} className={titleClassName} style={{ ...textStyle, lineHeight: 1.15 }}>
+        {title}
+      </h2>
+      {body ? (
+        <p ref={bodyRef} className={bodyClassName} style={{ ...textStyle, lineHeight: 1.35 }}>
+          {body}
+        </p>
+      ) : null}
+    </div>
   );
 }

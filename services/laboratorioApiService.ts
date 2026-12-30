@@ -5,6 +5,7 @@
 import { WorkshopData, Vehicle, Stage, TvSlide, TvWeeklyGoal } from '../types';
 import { normalizeTvChimeConfig, type TvChimeScheduleConfig } from '../utils/tvChimeSchedule';
 import { attachSlideGoalPeriod, normalizePlaylistGoal } from '../utils/tvHeaderGoals';
+import { tvDisplayImageUrl } from '../utils/tvSlideText';
 
 const getEnv = (key: string): string =>
   (import.meta as any).env?.[key] ?? '';
@@ -178,6 +179,14 @@ function normalizeTvSlide(raw: Record<string, unknown>): TvSlide {
     : Array.isArray(raw.media_playlist)
       ? (raw.media_playlist as unknown[]).map((u) => String(u).trim()).filter(Boolean)
       : base.mediaPlaylist;
+  if (base.slideType === 'image') {
+    return {
+      ...base,
+      pinImmediate: pin,
+      mediaUrl: tvDisplayImageUrl(base.mediaUrl || mediaPlaylist?.[0], API_BASE),
+      mediaPlaylist: mediaPlaylist?.map((u) => tvDisplayImageUrl(u, API_BASE) ?? u),
+    };
+  }
   return attachSlideGoalPeriod({ ...base, pinImmediate: pin, mediaPlaylist }, raw);
 }
 
