@@ -2,8 +2,10 @@ import React from 'react';
 import YoutubeTvPlayer from './YoutubeTvPlayer.tsx';
 import UploadedVideoTvPlayer from './UploadedVideoTvPlayer.tsx';
 import LocalVideoTvPlayer from './LocalVideoTvPlayer.tsx';
+import { TvFitText } from './TvFitText.tsx';
 import { isLocalVideoRef, localVideoName } from '../utils/localVideoFolder.ts';
 import { resolveActiveVideoUrl } from '../utils/tvSlideVideo.ts';
+import { slideTextLayout } from '../utils/tvSlideText.ts';
 import type { TvSlide } from '../types.ts';
 
 interface TvSlidePageProps {
@@ -128,12 +130,18 @@ const TvSlidePage: React.FC<TvSlidePageProps> = ({ slide, fullscreen = false }) 
     const cur = slide.goalCurrent ?? 0;
     const tgt = slide.goalTarget ?? 1;
     const pct = tgt > 0 ? Math.min(100, Math.max(0, (cur / tgt) * 100)) : 0;
+    const layout = slideTextLayout(slide);
     return (
-      <div className="flex-1 flex flex-col items-center justify-center min-h-0 px-10 gap-8">
-        <h2 className="text-4xl md:text-6xl font-black text-white text-center uppercase tracking-tight">
-          {slide.goalLabel || slide.title || 'Meta'}
-        </h2>
-        <div className="w-full max-w-3xl space-y-4">
+      <div className="flex-1 flex flex-col items-stretch justify-center min-h-0 w-full overflow-hidden px-[4vw] gap-8">
+        <TvFitText
+          as="h2"
+          text={slide.goalLabel || slide.title || 'Meta'}
+          size={layout.titleFontSize}
+          min={18}
+          align={layout.textAlign}
+          className="shrink-0 font-black text-white uppercase tracking-tight"
+        />
+        <div className="w-full max-w-3xl space-y-4 self-center">
           {slide.goalShowValues === true ? (
             <div className="flex justify-between text-yellow-400 font-black text-2xl md:text-4xl gap-4">
               <span className="min-w-0 truncate">{formatMoney(cur)}</span>
@@ -150,29 +158,45 @@ const TvSlidePage: React.FC<TvSlidePageProps> = ({ slide, fullscreen = false }) 
             />
           </div>
         </div>
-        {slide.body ? <p className="text-zinc-400 text-center text-lg max-w-2xl">{slide.body}</p> : null}
+        {layout.body ? (
+          <TvFitText
+            as="p"
+            text={layout.body}
+            size={layout.bodyFontSize}
+            min={12}
+            align={layout.textAlign}
+            className="shrink-0 text-zinc-400 font-medium"
+          />
+        ) : null}
       </div>
     );
   }
 
   const isAlert = t === 'alert';
+  const layout = slideTextLayout(slide);
   return (
     <div
-      className={`flex-1 flex flex-col items-center justify-center min-h-0 px-10 gap-6 ${
+      className={`flex-1 flex flex-col justify-center min-h-0 w-full overflow-hidden px-[4vw] gap-6 ${
         isAlert ? 'animate-pulse' : ''
       }`}
     >
-      <h2
-        className={`text-4xl md:text-7xl font-black text-center uppercase leading-tight ${
-          isAlert ? 'text-red-400' : 'text-yellow-400'
-        }`}
-      >
-        {slide.title || (isAlert ? 'Alerta' : 'Aviso')}
-      </h2>
-      {slide.body ? (
-        <p className="text-xl md:text-3xl text-zinc-200 text-center max-w-4xl leading-relaxed font-medium">
-          {slide.body}
-        </p>
+      <TvFitText
+        as="h2"
+        text={slide.title || (isAlert ? 'Alerta' : 'Aviso')}
+        size={layout.titleFontSize}
+        min={18}
+        align={layout.textAlign}
+        className={`shrink-0 font-black uppercase ${isAlert ? 'text-red-400' : 'text-yellow-400'}`}
+      />
+      {layout.body ? (
+        <TvFitText
+          as="p"
+          text={layout.body}
+          size={layout.bodyFontSize}
+          min={12}
+          align={layout.textAlign}
+          className="shrink-0 text-zinc-200 font-medium"
+        />
       ) : null}
     </div>
   );
